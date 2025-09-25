@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>음식 주문</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; }
+    h1 { text-align: center; }
+    .menu { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    .item { background: #fff; border: 1px solid #ccc; padding: 15px; border-radius: 8px; width: 200px; text-align: center; }
+    .item img { width: 100%; border-radius: 5px; }
+    .quantity input { width: 50px; }
+    .order-form { max-width: 500px; margin: 20px auto; text-align: center; }
+    .order-form input[type="number"] { width: 100px; }
+    .order-form button { margin-top: 10px; padding: 10px 20px; font-size: 16px; }
+
+    .total-price {
+      font-size: 1.2em;
+      font-weight: bold;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .account {
+      background: #fff;
+      padding: 15px;
+      margin-top: 30px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      text-align: center;
+      max-width: 500px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    button.copy-btn {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button.copy-btn:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🍽 음식 주문 페이지</h1>
+
+<div class="menu" id="menu">
+  <!-- 음식 항목 -->
+</div>
+
+<div class="order-form">
+  <h3>테이블 번호 입력</h3>
+  <input type="number" id="tableNumber" placeholder="예: 5" required>
+  <div class="total-price" id="totalPrice">총 금액: ₩0</div>
+  <button onclick="submitOrder()">주문하기</button>
+</div>
+
+<div class="account">
+  <h3>💳 입금 계좌</h3>
+  <p id="accountInfo">신한은행 110-123-456789 (예금주: 홍길동)</p>
+  <button class="copy-btn" onclick="copyAccount()">계좌 복사하기</button>
+</div>
+
+<script>
+  const menuItems = [
+    { name: "김치찌개", price: 8000, img: "https://via.placeholder.com/200x150?text=김치찌개" },
+    { name: "불고기", price: 10000, img: "https://via.placeholder.com/200x150?text=불고기" },
+    { name: "비빔밥", price: 7000, img: "https://via.placeholder.com/200x150?text=비빔밥" }
+  ];
+
+  const menuDiv = document.getElementById("menu");
+
+  menuItems.forEach((item, index) => {
+    menuDiv.innerHTML += `
+      <div class="item" data-index="${index}">
+        <img src="${item.img}" alt="${item.name}">
+        <h3>${item.name}</h3>
+        <p>₩${item.price.toLocaleString()}</p>
+        <div class="quantity">
+          수량: <input type="number" min="0" value="0" id="qty-${index}" onchange="updateTotal()">
+        </div>
+        <p id="price-${index}"></p>
+      </div>
+    `;
+  });
+
+  function updateTotal() {
+    let total = 0;
+    menuItems.forEach((item, index) => {
+      const qty = parseInt(document.getElementById(`qty-${index}`).value);
+      const itemTotal = item.price * qty;
+      document.getElementById(`price-${index}`).textContent = qty > 0 ? `= ₩${itemTotal.toLocaleString()}` : '';
+      total += itemTotal;
+    });
+    document.getElementById("totalPrice").textContent = `총 금액: ₩${total.toLocaleString()}`;
+  }
+
+  function submitOrder() {
+    const tableNumber = document.getElementById("tableNumber").value;
+    if (!tableNumber) {
+      alert("테이블 번호를 입력하세요.");
+      return;
+    }
+
+    const orderItems = [];
+    let totalAmount = 0;
+    menuItems.forEach((item, index) => {
+      const qty = parseInt(document.getElementById(`qty-${index}`).value);
+      if (qty > 0) {
+        orderItems.push({ name: item.name, qty, price: item.price });
+        totalAmount += item.price * qty;
+      }
+    });
+
+    if (orderItems.length === 0) {
+      alert("1개 이상의 음식을 선택하세요.");
+      return;
+    }
+
+    const order = {
+      table: tableNumber,
+      items: orderItems,
+      total: totalAmount,
+      time: new Date().toISOString()
+    };
+
+    const orders = JSON.parse(localStorage.getItem("orders") || "[]");
+    orders.push(order);
+    localStorage.setItem("orders", JSON.stringify(orders));
+
+    alert("주문이 접수되었습니다!");
+    window.location.reload();
+  }
+
+  function copyAccount() {
+    const account = document.getElementById("accountInfo").textContent;
+    navigator.clipboard.writeText(account).then(() => {
+      alert("계좌 정보가 복사되었습니다.");
+    });
+  }
+</script>
+
+</body>
+</html>
